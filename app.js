@@ -35,46 +35,53 @@ function node(tag, className, text) {
 
 function slotTitle(slot, periodMinutes) {
   const when = new Date(slot.at).toLocaleString();
+  const window = periodMinutes ? `${periodMinutes}m window` : "window";
   if (slot.status === null) {
-    return `${when} — no data (${periodMinutes}m window)`;
+    return `${when} — no data (${window})`;
   }
   if (slot.checks === 0) {
-    return `${when} — no run in this ${periodMinutes}m window`;
+    return `${when} — no run in this ${window}`;
   }
   return `${when} — ${WORD[slot.status]} · ${slot.checks} check${slot.checks === 1 ? "" : "s"}`;
 }
 
 function renderService(service) {
+  // Any host can feed this page, so a feed missing the fields this version
+  // draws renders as "no history" rather than throwing and blanking the lot.
+  const slots = Array.isArray(service.slots) ? service.slots : [];
+  const period = Number(service.period_minutes) || null;
+  const uptime = slots.length ? service.uptime : null;
+
   const row = node("section", "service");
 
   const head = node("div", "service-head");
-  const pill = node("span", "pill", service.uptime === null ? "—" : `${service.uptime}%`);
+  const pill = node("span", "pill", uptime === null || uptime === undefined ? "—" : `${uptime}%`);
   pill.dataset.status = service.status;
   head.append(pill, node("span", "name", service.name));
   // Every bar is sliced at its own check's period, so each one has to say what
   // a single mark means; without it a wide bar and a narrow one look alike.
-  head.append(node("span", "every", `every ${service.period_minutes}m`));
+  if (period) head.append(node("span", "every", `every ${period}m`));
   row.append(head);
 
   const bar = node("div", "bar");
   bar.setAttribute("role", "img");
   bar.setAttribute(
     "aria-label",
-    `${service.name}: ${WORD[service.status]}, ${service.uptime === null ? "no history" : service.uptime + "% of runs healthy"}`,
+    `${service.name}: ${WORD[service.status]}, ${uptime == null ? "no history" : uptime + "% of runs healthy"}`,
   );
   // Reversed so the row-reverse flex keeps the newest run on the right and
   // clips the oldest, not the newest, when there is no room for all of them.
-  for (const slot of [...service.slots].reverse()) {
+  for (const slot of [...slots].reverse()) {
     const cell = node("div", "slot");
     if (slot.status) cell.dataset.status = slot.status;
-    cell.title = slotTitle(slot, service.period_minutes);
+    cell.title = slotTitle(slot, period);
     bar.append(cell);
   }
   row.append(bar);
 
   const scale = node("div", "scale");
-  scale.append(node("span", null, service.window));
-  scale.append(node("span", null, "now"));
+  scale.append(node("span", null, service.window || ""));
+  scale.append(node("span", null, slots.length ? "now" : "awaiting data"));
   row.append(scale);
   return row;
 }
