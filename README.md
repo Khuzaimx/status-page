@@ -11,6 +11,14 @@ app.js          fetch, render, refresh
 services.json   what to watch  ← the only file you normally edit
 ```
 
+## Groups
+
+Each `group` in the feed becomes a collapsible section, open by default. The
+section head carries the worst status inside it, so a collapsed group still
+shows trouble. Groups appear in the order the feed sends them, which is the
+order an admin set — not alphabetical, which would put "SJ Store" above
+"SellerNest" on a capital letter.
+
 ## Adding a service
 
 Everything the page shows comes from `services.json`:
