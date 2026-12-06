@@ -81,22 +81,73 @@ body {
 .banner[data-status="degraded"] { border-color: color-mix(in srgb, var(--degraded) 45%, var(--border)); }
 .banner[data-status="down"] { border-color: color-mix(in srgb, var(--down) 45%, var(--border)); }
 
-.group-label {
-  margin: 28px 0 10px;
-  font-size: 12px;
+.group {
+  margin-bottom: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.group-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.group-head::-webkit-details-marker {
+  display: none;
+}
+
+/* The caret is drawn here rather than left to the browser's default marker,
+   which cannot be positioned consistently across engines. */
+.group-head::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin-left: auto;
+  border-right: 1.5px solid var(--muted);
+  border-bottom: 1.5px solid var(--muted);
+  transform: rotate(45deg);
+  transition: transform 0.15s ease;
+}
+
+.group[open] > .group-head::after {
+  transform: rotate(-135deg);
+}
+
+.group-head:hover {
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+  border-radius: var(--radius);
+}
+
+.group-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+  flex: none;
+}
+
+.group-dot[data-status="up"] { background: var(--up); }
+.group-dot[data-status="degraded"] { background: var(--degraded); }
+.group-dot[data-status="down"] { background: var(--down); }
+
+.group-name {
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+}
+
+.group-count {
+  font-size: 12px;
   color: var(--muted);
 }
 
 .service {
-  padding: 16px 0;
+  padding: 16px;
   border-top: 1px solid var(--border);
-}
-
-.service:first-of-type {
-  border-top: 0;
 }
 
 .service-head {

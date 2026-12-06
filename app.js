@@ -63,6 +63,7 @@ function renderSourceError(source, message) {
 }
 
 function groupServices(services) {
+  // A Map keeps the order the feed sent, which is the order an admin chose.
   const groups = new Map();
   for (const service of services) {
     const key = service.group || "";
@@ -70,6 +71,45 @@ function groupServices(services) {
     groups.get(key).push(service);
   }
   return groups;
+}
+
+function worstOf(services) {
+  return services.reduce(
+    (worst, s) => (SEVERITY[s.status] > SEVERITY[worst] ? s.status : worst),
+    "up",
+  );
+}
+
+function renderGroup(label, services) {
+  // <details> rather than a click handler: it opens, closes, is reachable by
+  // keyboard and is findable by in-page search without any script.
+  const group = document.createElement("details");
+  group.className = "group";
+  group.open = true;
+
+  const summary = document.createElement("summary");
+  summary.className = "group-head";
+
+  const status = worstOf(services);
+  const dot = document.createElement("span");
+  dot.className = "group-dot";
+  dot.dataset.status = status;
+
+  const name = document.createElement("span");
+  name.className = "group-name";
+  name.textContent = label;
+
+  const count = document.createElement("span");
+  count.className = "group-count";
+  count.textContent =
+    status === "up"
+      ? `${services.length} operational`
+      : `${services.filter((s) => s.status !== "up").length} of ${services.length} affected`;
+
+  summary.append(dot, name, count);
+  group.append(summary);
+  for (const service of services) group.append(renderService(service));
+  return group;
 }
 
 function render(config, results) {
@@ -92,18 +132,11 @@ function render(config, results) {
 
     const multi = results.length > 1;
     for (const [group, services] of groupServices(payload.services)) {
-      const label = [multi ? source.label : null, group].filter(Boolean).join(" · ");
-      if (label) {
-        const heading = document.createElement("h2");
-        heading.className = "group-label";
-        heading.textContent = label;
-        container.append(heading);
-      }
-      for (const service of services) {
-        anyService = true;
-        if (SEVERITY[service.status] > SEVERITY[overall]) overall = service.status;
-        container.append(renderService(service));
-      }
+      const label = [multi ? source.label : null, group].filter(Boolean).join(" · ") || source.label;
+      anyService = true;
+      const worst = worstOf(services);
+      if (SEVERITY[worst] > SEVERITY[overall]) overall = worst;
+      container.append(renderGroup(label, services));
     }
   }
 
