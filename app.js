@@ -33,38 +33,48 @@ function node(tag, className, text) {
   return element;
 }
 
-function dayTitle(day) {
-  const status = day.status === null ? "no data" : WORD[day.status];
-  const checks = day.checks ? ` · ${day.checks} check${day.checks === 1 ? "" : "s"}` : "";
-  return `${day.date} — ${status}${checks}`;
+function slotTitle(slot, periodMinutes) {
+  const when = new Date(slot.at).toLocaleString();
+  if (slot.status === null) {
+    return `${when} — no data (${periodMinutes}m window)`;
+  }
+  if (slot.checks === 0) {
+    return `${when} — no run in this ${periodMinutes}m window`;
+  }
+  return `${when} — ${WORD[slot.status]} · ${slot.checks} check${slot.checks === 1 ? "" : "s"}`;
 }
 
 function renderService(service) {
   const row = node("section", "service");
 
   const head = node("div", "service-head");
-  head.append(node("span", "name", service.name));
-  head.append(
-    node("span", "uptime", service.uptime === null ? "no history yet" : `${service.uptime}%`),
-  );
+  const pill = node("span", "pill", service.uptime === null ? "—" : `${service.uptime}%`);
+  pill.dataset.status = service.status;
+  head.append(pill, node("span", "name", service.name));
+  // Every bar is sliced at its own check's period, so each one has to say what
+  // a single mark means; without it a wide bar and a narrow one look alike.
+  head.append(node("span", "every", `every ${service.period_minutes}m`));
   row.append(head);
 
   const bar = node("div", "bar");
   bar.setAttribute("role", "img");
-  bar.setAttribute("aria-label", `${service.name}: ${WORD[service.status]}`);
-  // Reversed so the row-reverse flex keeps today on the right and clips the
-  // oldest days, not the newest, when there is no room for all of them.
-  for (const day of [...service.days].reverse()) {
-    const cell = node("div", "day");
-    if (day.status) cell.dataset.status = day.status;
-    cell.title = dayTitle(day);
+  bar.setAttribute(
+    "aria-label",
+    `${service.name}: ${WORD[service.status]}, ${service.uptime === null ? "no history" : service.uptime + "% of runs healthy"}`,
+  );
+  // Reversed so the row-reverse flex keeps the newest run on the right and
+  // clips the oldest, not the newest, when there is no room for all of them.
+  for (const slot of [...service.slots].reverse()) {
+    const cell = node("div", "slot");
+    if (slot.status) cell.dataset.status = slot.status;
+    cell.title = slotTitle(slot, service.period_minutes);
     bar.append(cell);
   }
   row.append(bar);
 
   const scale = node("div", "scale");
-  scale.append(node("span", null, service.days.length ? `${service.days.length} days ago` : ""));
-  scale.append(node("span", null, "today"));
+  scale.append(node("span", null, service.window));
+  scale.append(node("span", null, "now"));
   row.append(scale);
   return row;
 }

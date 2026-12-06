@@ -71,30 +71,34 @@ Any host can feed this page as long as it answers with this shape over CORS:
 {
   "name": "SellerNest Status",
   "status": "up",
-  "history_days": 90,
+  "slot_count": 50,
   "updated_at": "2026-12-06T09:00:00Z",
   "services": [
     {
-      "name": "StockWise sync",
-      "group": "SJ Computers",
+      "name": "Price push",
+      "group": "SJ Store",
       "status": "up",
-      "uptime": 99.2,
-      "days": [{ "date": "2026-09-07", "status": "up", "checks": 16 }]
+      "uptime": 98.0,
+      "period_minutes": 90,
+      "window": "3d",
+      "slots": [{ "at": "2026-12-06T07:30:00Z", "status": "up", "checks": 1 }]
     }
   ]
 }
 ```
 
 - `status` is `up`, `degraded` or `down`. The worst service sets the banner.
-- `days` runs oldest → newest. A day with `"status": null` means no data,
-  which is drawn grey and left out of the uptime figure — a service that did
-  not exist yet is not an outage.
-- `uptime` may be `null` when nothing has been recorded.
+- **One slot is one expected run**, `period_minutes` wide, oldest → newest.
+  A slot with `"status": null` means no data — the run is still in its window,
+  or the check did not exist yet — and is left out of `uptime`. A finished slot
+  with `"checks": 0` is an outage: the run never started.
+- `window` is how far back the whole bar reaches, already humanised (`6h`, `3d`).
+- `uptime` is the share of answered slots that were healthy, or `null`.
 
 SellerNest serves this at `GET /api/public/status/<slug>/`
 (`backend/status_page/`). The endpoint is deliberately public and carries no
 company name, account id, internal check type or error text — only the display
-name an admin published, a coarse status, and the daily history.
+name an admin published, a coarse status, and the run history.
 
 ## Publishing a SellerNest page
 

@@ -131,19 +131,46 @@ h1 {
 
 .service-head {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
+  align-items: center;
+  gap: 10px;
   margin-bottom: 8px;
 }
 
-.uptime {
+/* The percentage leads the row: it is the one number worth scanning down a
+   column of services. */
+.pill {
+  flex: none;
+  min-width: 46px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: var(--bg);
+  background: var(--muted);
+}
+
+.pill[data-status="up"] { background: var(--up); }
+.pill[data-status="degraded"] { background: var(--degraded); }
+.pill[data-status="down"] { background: var(--down); }
+
+.name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.every {
+  flex: none;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
 
-/* The bar drops the oldest days first when the viewport is narrow, which is
+/* The bar drops the oldest runs first when the viewport is narrow, which is
    why it is a flex row of equal slivers rather than a fixed-count grid. */
 .bar {
   display: flex;
@@ -153,16 +180,16 @@ h1 {
   overflow: hidden;
 }
 
-.day {
+.slot {
   flex: 1 1 3px;
   min-width: 3px;
   border-radius: 1px;
   background: var(--none);
 }
 
-.day[data-status="up"] { background: var(--up); }
-.day[data-status="degraded"] { background: var(--degraded); }
-.day[data-status="down"] { background: var(--down); }
+.slot[data-status="up"] { background: var(--up); }
+.slot[data-status="degraded"] { background: var(--degraded); }
+.slot[data-status="down"] { background: var(--down); }
 
 .scale {
   display: flex;
