@@ -6,7 +6,7 @@
     {
       "id": "sellernest",
       "label": "SellerNest",
-      "url": "https://YOUR-SELLERNEST-HOST/api/public/status/sellernest/"
+      "url": "https://sellernest.greenlooperp.com/api/public/status/sellernest/"
     }
   ]
 }
