@@ -33,6 +33,23 @@ rather than thrown — one unreachable backend must not blank the whole page.
 With more than one source, each service is headed by its source label, so
 several products can share one page without their service names colliding.
 
+## Before it shows data
+
+The page is live and the SellerNest endpoint works, but they cannot talk to
+each other yet. Two things have to be true of every URL in `sources`:
+
+1. **Reachable from the public internet.** SellerNest's host currently answers
+   on port 80 only from inside its own network — an upstream firewall drops
+   inbound 80, so the server cannot even reach itself on its public address.
+   Open the port, or put the endpoint behind something that is already public.
+2. **Served over HTTPS.** Pages is HTTPS, and a browser blocks an HTTPS page
+   from fetching `http://`. A plain-HTTP endpoint will fail silently in the
+   console no matter how healthy it is.
+
+A domain with a certificate in front of the backend satisfies both. Until then
+`services.json` keeps a placeholder host rather than a URL that is guaranteed
+to fail.
+
 ## The feed each source must serve
 
 Any host can feed this page as long as it answers with this shape over CORS:
