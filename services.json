@@ -1,0 +1,12 @@
+{
+  "title": "SellerNest Status",
+  "tagline": "Live health of the sync services and sites we run.",
+  "refreshSeconds": 60,
+  "sources": [
+    {
+      "id": "sellernest",
+      "label": "SellerNest",
+      "url": "https://YOUR-SELLERNEST-HOST/api/public/status/sellernest/"
+    }
+  ]
+}
