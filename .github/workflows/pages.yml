@@ -23,8 +23,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Fail if services.json is not valid JSON
-        run: python3 -c "import json;json.load(open('services.json'))"
+      - name: Fail if the JSON files are not valid
+        run: |
+          python3 -c "import json;json.load(open('services.json'))"
+          python3 -c "import json;json.load(open('manifest.webmanifest'))"
 
       - uses: actions/configure-pages@v5
 

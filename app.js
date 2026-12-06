@@ -1,9 +1,5 @@
 const SEVERITY = { up: 0, degraded: 1, down: 2 };
-const LABEL = {
-  up: "All systems operational",
-  degraded: "Some services are degraded",
-  down: "Some services are down",
-};
+const WORD = { up: "operational", degraded: "degraded", down: "down" };
 
 const el = (id) => document.getElementById(id);
 
@@ -26,43 +22,67 @@ async function loadSource(source) {
   }
 }
 
+function worstOf(items) {
+  return items.reduce((worst, i) => (SEVERITY[i.status] > SEVERITY[worst] ? i.status : worst), "up");
+}
+
+function node(tag, className, text) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (text !== undefined) element.textContent = text;
+  return element;
+}
+
 function dayTitle(day) {
-  const status = day.status === null ? "no data" : day.status;
+  const status = day.status === null ? "no data" : WORD[day.status];
   const checks = day.checks ? ` · ${day.checks} check${day.checks === 1 ? "" : "s"}` : "";
   return `${day.date} — ${status}${checks}`;
 }
 
 function renderService(service) {
-  const node = el("service-template").content.cloneNode(true);
-  node.querySelector(".name").textContent = service.name;
-  node.querySelector(".uptime").textContent =
-    service.uptime === null ? "no history yet" : `${service.uptime}% uptime`;
+  const row = node("section", "service");
 
-  const bar = node.querySelector(".bar");
-  bar.setAttribute("aria-label", `${service.name}: daily status history`);
-  // Reversed so the row-reverse flex puts today on the right and clips the
+  const head = node("div", "service-head");
+  head.append(node("span", "name", service.name));
+  head.append(
+    node("span", "uptime", service.uptime === null ? "no history yet" : `${service.uptime}%`),
+  );
+  row.append(head);
+
+  const bar = node("div", "bar");
+  bar.setAttribute("role", "img");
+  bar.setAttribute("aria-label", `${service.name}: ${WORD[service.status]}`);
+  // Reversed so the row-reverse flex keeps today on the right and clips the
   // oldest days, not the newest, when there is no room for all of them.
   for (const day of [...service.days].reverse()) {
-    const cell = document.createElement("div");
-    cell.className = "day";
+    const cell = node("div", "day");
     if (day.status) cell.dataset.status = day.status;
     cell.title = dayTitle(day);
     bar.append(cell);
   }
+  row.append(bar);
 
-  const first = service.days[0];
-  node.querySelector(".from").textContent = first ? `${service.days.length} days ago` : "";
-  return node;
+  const scale = node("div", "scale");
+  scale.append(node("span", null, service.days.length ? `${service.days.length} days ago` : ""));
+  scale.append(node("span", null, "today"));
+  row.append(scale);
+  return row;
 }
 
-function renderSourceError(source, message) {
-  const div = document.createElement("div");
-  div.className = "source-error";
-  div.textContent = `${source.label}: status could not be read (${message}).`;
-  return div;
+// <details> rather than a click handler: it opens, closes, takes keyboard
+// focus and is found by in-page search without any script.
+function disclosure(label, status, note, level) {
+  const box = node("details", `box ${level}`);
+  box.open = true;
+  const summary = node("summary", "box-head");
+  const dot = node("span", "dot");
+  dot.dataset.status = status;
+  summary.append(dot, node("span", "box-name", label), node("span", "box-note", note));
+  box.append(summary);
+  return box;
 }
 
-function groupServices(services) {
+function groupBy(services) {
   // A Map keeps the order the feed sent, which is the order an admin chose.
   const groups = new Map();
   for (const service of services) {
@@ -73,43 +93,24 @@ function groupServices(services) {
   return groups;
 }
 
-function worstOf(services) {
-  return services.reduce(
-    (worst, s) => (SEVERITY[s.status] > SEVERITY[worst] ? s.status : worst),
-    "up",
-  );
+function summarise(services) {
+  const bad = services.filter((s) => s.status !== "up").length;
+  return bad ? `${bad} of ${services.length} affected` : `${services.length} operational`;
 }
 
-function renderGroup(label, services) {
-  // <details> rather than a click handler: it opens, closes, is reachable by
-  // keyboard and is findable by in-page search without any script.
-  const group = document.createElement("details");
-  group.className = "group";
-  group.open = true;
-
-  const summary = document.createElement("summary");
-  summary.className = "group-head";
-
-  const status = worstOf(services);
-  const dot = document.createElement("span");
-  dot.className = "group-dot";
-  dot.dataset.status = status;
-
-  const name = document.createElement("span");
-  name.className = "group-name";
-  name.textContent = label;
-
-  const count = document.createElement("span");
-  count.className = "group-count";
-  count.textContent =
-    status === "up"
-      ? `${services.length} operational`
-      : `${services.filter((s) => s.status !== "up").length} of ${services.length} affected`;
-
-  summary.append(dot, name, count);
-  group.append(summary);
-  for (const service of services) group.append(renderService(service));
-  return group;
+function renderSource(source, payload) {
+  const groups = groupBy(payload.services);
+  const outer = disclosure(source.label, worstOf(payload.services), summarise(payload.services), "outer");
+  for (const [name, services] of groups) {
+    if (!name) {
+      for (const service of services) outer.append(renderService(service));
+      continue;
+    }
+    const inner = disclosure(name, worstOf(services), summarise(services), "inner");
+    for (const service of services) inner.append(renderService(service));
+    outer.append(inner);
+  }
+  return outer;
 }
 
 function render(config, results) {
@@ -121,32 +122,29 @@ function render(config, results) {
   container.replaceChildren();
 
   let overall = "up";
-  let anyService = false;
+  let anything = false;
 
   for (const { source, payload, error } of results) {
     if (error) {
-      container.append(renderSourceError(source, error));
+      container.append(node("p", "source-error", `${source.label}: status could not be read (${error}).`));
       overall = "down";
+      anything = true;
       continue;
     }
-
-    const multi = results.length > 1;
-    for (const [group, services] of groupServices(payload.services)) {
-      const label = [multi ? source.label : null, group].filter(Boolean).join(" · ") || source.label;
-      anyService = true;
-      const worst = worstOf(services);
-      if (SEVERITY[worst] > SEVERITY[overall]) overall = worst;
-      container.append(renderGroup(label, services));
-    }
+    if (!payload.services.length) continue;
+    anything = true;
+    const worst = worstOf(payload.services);
+    if (SEVERITY[worst] > SEVERITY[overall]) overall = worst;
+    container.append(renderSource(source, payload));
   }
 
   const banner = el("banner");
-  banner.dataset.status = anyService || results.some((r) => r.error) ? overall : "up";
-  el("banner-text").textContent = anyService
-    ? LABEL[overall]
-    : results.some((r) => r.error)
-      ? "Status could not be read"
-      : "Nothing is being watched yet";
+  banner.dataset.status = overall;
+  el("banner-text").textContent = anything
+    ? overall === "up"
+      ? "All systems operational"
+      : `Some services are ${WORD[overall]}`
+    : "Nothing is being watched yet";
 
   el("updated").textContent = `Checked ${new Date().toLocaleTimeString()}`;
 }
@@ -168,6 +166,10 @@ async function start() {
   await refresh(config);
   const seconds = Number(config.refreshSeconds) || 60;
   setInterval(() => refresh(config), Math.max(15, seconds) * 1000);
+
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
 }
 
 start();

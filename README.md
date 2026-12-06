@@ -5,19 +5,41 @@ files and a config. GitHub Pages serves it, so it stays up when the services
 it reports on do not.
 
 ```
-index.html      markup
-style.css       light + dark, system fonts
-app.js          fetch, render, refresh
-services.json   what to watch  ← the only file you normally edit
+index.html           markup
+style.css            light + dark, system fonts
+app.js               fetch, render, refresh
+sw.js                service worker — caches the shell, never the status
+manifest.webmanifest installable-app metadata
+icons/               app icons
+services.json        what to watch  ← the only file you normally edit
 ```
+
+Installable: open it in Chrome and use **Install** (desktop) or *Add to Home
+screen* (Android), and it runs in its own window. The service worker caches
+only the page itself — never the status data, because a cached status page
+would show green through an outage, which is worse than no page at all.
 
 ## Groups
 
-Each `group` in the feed becomes a collapsible section, open by default. The
-section head carries the worst status inside it, so a collapsed group still
-shows trouble. Groups appear in the order the feed sends them, which is the
-order an admin set — not alphabetical, which would put "SJ Store" above
-"SellerNest" on a capital letter.
+Two levels, both collapsible and open by default:
+
+```
+SellerNest          ← one per source in services.json
+  SJ Store          ← one per `group` in that source's feed
+    Price push
+    Sync
+  StockWise
+    Item sync
+```
+
+Every head carries the worst status beneath it, so a collapsed section still
+shows trouble. Sub-sections appear in the order the feed sends them, which is
+the order an admin set — not alphabetical, which would put "SJ Store" above
+"SellerNest" on a capital letter. A service with no `group` hangs directly off
+its source.
+
+Colour means status and nothing else: a green, amber or red mark on this page
+is never decoration.
 
 ## Adding a service
 
