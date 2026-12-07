@@ -183,13 +183,50 @@ h1 {
 .slot {
   flex: 1 1 3px;
   min-width: 3px;
+  height: 100%;
+  padding: 0;
+  border: 0;
   border-radius: 1px;
   background: var(--none);
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
 }
 
 .slot[data-status="up"] { background: var(--up); }
 .slot[data-status="degraded"] { background: var(--degraded); }
 .slot[data-status="down"] { background: var(--down); }
+
+.slot:hover { opacity: 0.65; }
+
+/* The open mark dims its neighbours rather than growing: a capsule that
+   changed width would shift every other one along the bar. */
+.bar:has(.slot[data-open]) .slot:not([data-open]) { opacity: 0.4; }
+
+.slot:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.detail {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: var(--faint);
+  font-size: 12px;
+}
+
+.detail-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 4px;
+}
+
+.detail-line {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
 
 .scale {
   display: flex;
